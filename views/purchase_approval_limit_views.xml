@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Action for Purchase Approval Limits -->
+    <record id="action_acme_purchase_approval_limit" model="ir.actions.act_window">
+        <field name="name">Purchase Approval Limits</field>
+        <field name="res_model">acme.purchase.approval.limit</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Configure tiered approval limits based on amount, department, and product category!
+            </p>
+            <p>
+                Define thresholds where Purchase Orders require DGM or GM approval before confirmation.
+            </p>
+        </field>
+    </record>
+
+    <!-- List View -->
+    <record id="view_acme_purchase_approval_limit_list" model="ir.ui.view">
+        <field name="name">acme.purchase.approval.limit.list</field>
+        <field name="model">acme.purchase.approval.limit</field>
+        <field name="arch" type="xml">
+            <list string="Approval Limits" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="department_id"/>
+                <field name="category_id"/>
+                <field name="min_amount" widget="monetary"/>
+                <field name="max_amount" widget="monetary"/>
+                <field name="approver_role" widget="badge"
+                       decoration-info="approver_role == 'po'"
+                       decoration-warning="approver_role == 'dgm'"
+                       decoration-danger="approver_role == 'gm'"/>
+                <field name="approver_user_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_acme_purchase_approval_limit_form" model="ir.ui.view">
+        <field name="name">acme.purchase.approval.limit.form</field>
+        <field name="model">acme.purchase.approval.limit</field>
+        <field name="arch" type="xml">
+            <form string="Approval Limit Tier">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Tier Title"/>
+                        <h1><field name="name" placeholder="e.g. IT Department DGM Threshold"/></h1>
+                    </div>
+                    <group>
+                        <group string="Scope">
+                            <field name="department_id" placeholder="Applies to all departments if blank"/>
+                            <field name="category_id" placeholder="Applies to all categories if blank"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Monetary Range">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="min_amount" widget="monetary"/>
+                            <field name="max_amount" widget="monetary"/>
+                        </group>
+                    </group>
+                    <group string="Approval Assignment">
+                        <field name="approver_role"/>
+                        <field name="approver_user_id" placeholder="Optional specific user; defaults to company executive"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

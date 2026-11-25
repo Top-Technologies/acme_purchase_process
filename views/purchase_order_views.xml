@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Purchase Order Form View -->
+    <record id="purchase_order_form_inherit_acme" model="ir.ui.view">
+        <field name="name">purchase.order.form.inherit.acme</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <!-- Add Action Buttons in Header for RFQ Budget Check, PO Accept, Manager / PM / ODM, DGM, and GM -->
+            <xpath expr="//header" position="inside">
+                <!-- Step 1 -> 2: Submit for Budget Check -->
+                <button name="action_submit_for_budget_check" string="Submit for Budget Check" type="object"
+                        class="btn-primary" invisible="rfq_approval_state != 'draft' or state not in ('draft', 'sent')"/>
+                <!-- Step 2 -> 3: Finance Budget Check -->
+                <button name="action_confirm_budget" string="Confirm Budget" type="object"
+                        class="btn-success" groups="account.group_account_user,account.group_account_manager"
+                        invisible="rfq_approval_state != 'budget_check'"/>
+                <!-- Step 3 -> 4: Purchase Officer Accept -->
+                <button name="action_po_accept" string="Accept (Purchase Officer)" type="object"
+                        class="btn-primary" groups="purchase.group_purchase_user,purchase.group_purchase_manager"
+                        invisible="rfq_approval_state != 'po_accepted'"/>
+                <!-- Step 4 -> 5/6: Manager / PM / ODM Approve -->
+                <button name="action_manager_approve" string="Approve (Manager / PM / ODM)" type="object"
+                        class="btn-primary" invisible="rfq_approval_state != 'manager_approval'"/>
+                <!-- Step 5/6: Executive Approvals based on Limit -->
+                <button name="action_dgm_approve" string="DGM Approve" type="object"
+                        class="btn-primary" invisible="rfq_approval_state != 'waiting_dgm'"/>
+                <button name="action_gm_approve" string="GM Approve" type="object"
+                        class="btn-primary" invisible="rfq_approval_state != 'waiting_gm'"/>
+            </xpath>
+
+            <!-- Statusbar extension showing the approval state -->
+            <xpath expr="//header" position="after">
+                <div class="alert alert-warning mb-0" role="alert" invisible="rfq_approval_state not in ('budget_check', 'po_accepted', 'manager_approval', 'waiting_dgm', 'waiting_gm')">
+                    <strong>Current Step: </strong>
+                    <span invisible="rfq_approval_state != 'budget_check'">Step 1: Budget checking required. Finance must verify and click "Confirm Budget".</span>
+                    <span invisible="rfq_approval_state != 'po_accepted'">Step 2: Budget cleared. Purchase Officer must review quotation and click "Accept (Purchase Officer)".</span>
+                    <span invisible="rfq_approval_state != 'manager_approval'">Step 3: Accepted by Purchase Officer. Waiting for Manager / PM / ODM approval.</span>
+                    <span invisible="rfq_approval_state != 'waiting_dgm'">Step 4: Order amount reaches DGM tier limit. Waiting for Deputy General Manager (DGM) confirmation.</span>
+                    <span invisible="rfq_approval_state != 'waiting_gm'">Step 4: Order amount reaches GM tier limit. Waiting for General Manager (GM) confirmation.</span>
+                </div>
+            </xpath>
+
+            <!-- Service purchase checkbox and approver visibility below currency -->
+            <xpath expr="//field[@name='currency_id']" position="after">
+                <field name="is_service_purchase"/>
+                <field name="department_id"/>
+                <field name="rfq_approval_state" widget="badge"
+                       decoration-info="rfq_approval_state in ('draft', 'budget_check')"
+                       decoration-warning="rfq_approval_state in ('po_accepted', 'manager_approval', 'waiting_dgm', 'waiting_gm')"
+                       decoration-success="rfq_approval_state == 'approved'"/>
+                <field name="required_approver_role" widget="badge"
+                       decoration-info="required_approver_role == 'po'"
+                       decoration-warning="required_approver_role == 'dgm'"
+                       decoration-danger="required_approver_role == 'gm'"/>
+                <field name="required_approver_user_id"/>
+            </xpath>
+
+            <!-- Always show Budget & Approvals tab so users can see the whole approval audit trail -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Budget &amp; Approvals">
+                    <group>
+                        <group string="Budget Verification &amp; PO Acceptance">
+                            <field name="budget_checked_by_id"/>
+                            <field name="budget_checked_date"/>
+                            <field name="budget_check_notes" placeholder="Analytic account or project budget comments..."/>
+                            <field name="po_accepted_by_id"/>
+                            <field name="po_accepted_date"/>
+                        </group>
+                        <group string="Required &amp; Completed Approvals">
+                            <field name="required_approver_role"/>
+                            <field name="required_approver_user_id"/>
+                            <field name="manager_approved_by_id"/>
+                            <field name="dgm_approved_by_id"/>
+                            <field name="gm_approved_by_id"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+
+            <!-- Add Reason and Tag directly below Deliver To (picking_type_id) -->
+            <xpath expr="//field[@name='picking_type_id']" position="after">
+                <field name="reason" placeholder="e.g. Project execution, Office replenishment..."/>
+                <field name="tag" placeholder="e.g. Project, Stock, Urgent..."/>
+            </xpath>
+
+            <!-- Add Lead Time column between Unit Price and Taxes on order lines -->
+            <xpath expr="//field[@name='order_line']/list//field[@name='tax_ids']" position="before">
+                <field name="lead_time" placeholder="e.g. 10 Days" optional="show"/>
+            </xpath>
+
+            <!-- Also add to form popup view if lines are edited in form dialog -->
+            <xpath expr="//field[@name='order_line']/form//field[@name='price_unit']" position="after">
+                <field name="lead_time" placeholder="e.g. 10 Days"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit Purchase Order Tree/List View -->
+    <record id="purchase_order_kpis_tree_inherit_acme" model="ir.ui.view">
+        <field name="name">purchase.order.tree.inherit.acme</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_kpis_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="after">
+                <field name="reason" optional="hide"/>
+                <field name="tag" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

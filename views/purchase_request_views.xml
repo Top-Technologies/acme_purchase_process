@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+  <!-- ===== MINOR PURCHASE REQUEST ===== -->
+
+  <record id="action_acme_minor_purchase_request" model="ir.actions.act_window">
+    <field name="name">Minor Purchase Requests</field>
+    <field name="res_model">acme.minor.purchase.request</field>
+    <field name="view_mode">list,form</field>
+    <field name="context">{"search_default_my_requests": 1}</field>
+  </record>
+
+  <!-- List view -->
+  <record id="view_minor_purchase_request_list" model="ir.ui.view">
+    <field name="name">acme.minor.purchase.request.list</field>
+    <field name="model">acme.minor.purchase.request</field>
+    <field name="arch" type="xml">
+      <list string="Minor Purchase Requests" decoration-info="state in ('draft','submitted')" decoration-warning="state in ('manager_approved','supply_checked','disbursed')" decoration-success="state in ('finance_approved','reconciled')" decoration-danger="state=='rejected'">
+        <field name="name"/>
+        <field name="requester_id"/>
+        <field name="custodian_id"/>
+        <field name="department_id"/>
+        <field name="request_date"/>
+        <field name="amount_total" widget="monetary"/>
+        <field name="state" widget="badge" decoration-info="state in ('draft','submitted')" decoration-warning="state in ('manager_approved','supply_checked','disbursed')" decoration-success="state in ('finance_approved','reconciled')" decoration-danger="state=='rejected'"/>
+      </list>
+    </field>
+  </record>
+
+  <!-- Form view -->
+  <record id="view_minor_purchase_request_form" model="ir.ui.view">
+    <field name="name">acme.minor.purchase.request.form</field>
+    <field name="model">acme.minor.purchase.request</field>
+    <field name="arch" type="xml">
+      <form string="Minor Purchase Request">
+        <header>
+          <button name="action_submit" string="Submit for Approval" type="object"
+                  class="btn-primary" invisible="state != 'draft'"/>
+          <button name="action_disburse_cash" string="Disburse Cash" type="object"
+                  class="btn-primary" groups="account.group_account_user,account.group_account_manager"
+                  invisible="state != 'finance_approved'"/>
+          <button name="action_submit_receipts" string="Submit Receipts &amp; Settlement" type="object"
+                  class="btn-primary" invisible="state != 'disbursed'"/>
+          <button name="action_reconcile_and_close" string="Reconcile &amp; Close" type="object"
+                  class="btn-success" groups="account.group_account_user,account.group_account_manager"
+                  invisible="state != 'receipts_submitted'"/>
+          <button name="action_open_approval" string="View Approval" type="object"
+                  invisible="not approval_request_id"/>
+          <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                  invisible="state != 'rejected'"/>
+          <field name="state" widget="statusbar"
+                 statusbar_visible="draft,submitted,finance_approved,disbursed,receipts_submitted,reconciled"/>
+        </header>
+        <sheet>
+          <div class="oe_title">
+            <h1><field name="name" readonly="state != 'draft'"/></h1>
+          </div>
+          <group>
+            <group string="Request Info">
+              <field name="requester_id" readonly="state != 'draft'"/>
+              <field name="employee_id" readonly="1"/>
+              <field name="department_id" readonly="1"/>
+              <field name="request_date" readonly="state != 'draft'"/>
+              <field name="company_id" readonly="state != 'draft'" groups="base.group_multi_company"/>
+            </group>
+            <group string="Purchasing Custodian &amp; Approvers">
+              <field name="custodian_id" readonly="state not in ('draft', 'submitted', 'manager_approved', 'supply_checked')"/>
+              <field name="immediate_manager_id" readonly="1" invisible="state == 'draft'"/>
+              <field name="supply_approver_id" readonly="1" invisible="state == 'draft'"/>
+              <field name="finance_approver_id" readonly="1" invisible="state == 'draft'"/>
+              <field name="approval_request_id" readonly="1" invisible="state == 'draft'"/>
+            </group>
+          </group>
+          <group string="Justification">
+            <field name="purpose_note" nolabel="1" placeholder="Explain why this purchase is needed..." readonly="state != 'draft'"/>
+          </group>
+          <notebook>
+            <page string="Items">
+              <field name="line_ids" readonly="state != 'draft'">
+                <list editable="bottom">
+                  <field name="sequence" widget="handle"/>
+                  <field name="description"/>
+                  <field name="qty"/>
+                  <field name="unit_price"/>
+                  <field name="subtotal" readonly="1"/>
+                </list>
+              </field>
+              <group class="oe_subtotal_footer">
+                <field name="amount_total" widget="monetary" readonly="1"/>
+              </group>
+            </page>
+            <page string="Cash Advance &amp; Settlement" invisible="state in ('draft', 'submitted')">
+              <group>
+                <group string="Disbursement Info">
+                  <field name="disbursed_amount" readonly="1" widget="monetary"/>
+                  <field name="disbursed_date" readonly="1"/>
+                  <field name="disbursed_by_id" readonly="1"/>
+                </group>
+                <group string="Settlement &amp; Reconciliation">
+                  <field name="actual_spent_amount" widget="monetary" readonly="state in ('reconciled')"/>
+                  <field name="cash_returned_amount" widget="monetary" readonly="1"/>
+                  <field name="settlement_notes" placeholder="Notes on receipts or remaining money returned..." readonly="state in ('reconciled')"/>
+                </group>
+              </group>
+              <group string="Receipts / Cash Invoices">
+                <field name="receipt_attachment_ids" widget="many2many_binary" readonly="state in ('reconciled')"/>
+              </group>
+            </page>
+          </notebook>
+          <div class="alert alert-danger" role="alert" invisible="not refusal_reason">
+            <strong>Refused: </strong><field name="refusal_reason" readonly="1" nolabel="1"/>
+          </div>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+
+  <!-- Search view -->
+  <record id="view_minor_purchase_request_search" model="ir.ui.view">
+    <field name="name">acme.minor.purchase.request.search</field>
+    <field name="model">acme.minor.purchase.request</field>
+    <field name="arch" type="xml">
+      <search string="Minor Purchase Requests">
+        <field name="name"/>
+        <field name="requester_id"/>
+        <field name="department_id"/>
+        <separator/>
+        <filter string="My Requests" name="my_requests" domain="[('requester_id','=',uid)]"/>
+        <filter string="Draft" name="draft" domain="[('state','=','draft')]"/>
+        <filter string="Submitted" name="submitted" domain="[('state','=','submitted')]"/>
+        <filter string="Approved" name="approved" domain="[('state','=','finance_approved')]"/>
+        <filter string="Rejected" name="rejected" domain="[('state','=','rejected')]"/>
+        <group>
+          <filter string="Requester" name="by_requester" context="{'group_by': 'requester_id'}"/>
+          <filter string="Department" name="by_department" context="{'group_by': 'department_id'}"/>
+          <filter string="State" name="by_state" context="{'group_by': 'state'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+
+  <!-- ===== SERVICE PURCHASE REQUEST ===== -->
+
+  <record id="action_acme_service_purchase_request" model="ir.actions.act_window">
+    <field name="name">Service Purchase Requests</field>
+    <field name="res_model">acme.service.purchase.request</field>
+    <field name="view_mode">list,form</field>
+    <field name="context">{"search_default_my_requests": 1}</field>
+  </record>
+
+  <!-- List view -->
+  <record id="view_service_purchase_request_list" model="ir.ui.view">
+    <field name="name">acme.service.purchase.request.list</field>
+    <field name="model">acme.service.purchase.request</field>
+    <field name="arch" type="xml">
+      <list string="Service Purchase Requests" decoration-info="state=='draft'" decoration-warning="state=='submitted'" decoration-success="state=='dgm_approved'" decoration-danger="state=='rejected'">
+        <field name="name"/>
+        <field name="requester_id"/>
+        <field name="department_id"/>
+        <field name="purpose"/>
+        <field name="project_id" optional="show"/>
+        <field name="estimated_budget" widget="monetary"/>
+        <field name="request_date"/>
+        <field name="state" widget="badge" decoration-info="state in ('draft','submitted')" decoration-warning="state in ('dept_approved','supply_checked')" decoration-success="state=='dgm_approved'" decoration-danger="state=='rejected'"/>
+      </list>
+    </field>
+  </record>
+
+  <!-- Form view -->
+  <record id="view_service_purchase_request_form" model="ir.ui.view">
+    <field name="name">acme.service.purchase.request.form</field>
+    <field name="model">acme.service.purchase.request</field>
+    <field name="arch" type="xml">
+      <form string="Service Purchase Request">
+        <header>
+          <button name="action_submit" string="Submit for Approval" type="object"
+                  class="btn-primary" invisible="state != 'draft'"/>
+          <button name="action_open_approval" string="View Approval" type="object"
+                  invisible="not approval_request_id"/>
+          <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                  invisible="state != 'rejected'"/>
+          <field name="state" widget="statusbar"
+                 statusbar_visible="draft,submitted,dept_approved,supply_checked,dgm_approved"/>
+        </header>
+        <sheet>
+          <div class="oe_title">
+            <h1><field name="name" readonly="state != 'draft'"/></h1>
+          </div>
+          <group>
+            <group string="Request Info">
+              <field name="requester_id" readonly="state != 'draft'"/>
+              <field name="employee_id" readonly="1"/>
+              <field name="department_id" readonly="state != 'draft'"/>
+              <field name="purpose" readonly="state != 'draft'"/>
+              <field name="project_id" readonly="state != 'draft'" invisible="purpose != 'project'"/>
+              <field name="request_date" readonly="state != 'draft'"/>
+              <field name="company_id" readonly="state != 'draft'" groups="base.group_multi_company"/>
+            </group>
+            <group string="Approvers" invisible="state == 'draft'">
+              <field name="department_manager_id" readonly="1"/>
+              <field name="supply_approver_id" readonly="1"/>
+              <field name="dgm_approver_id" readonly="1"/>
+              <field name="approval_request_id" readonly="1"/>
+            </group>
+          </group>
+          <group string="Scope of Service">
+            <field name="service_description" nolabel="1" placeholder="Describe the service to be procured..." readonly="state != 'draft'"/>
+          </group>
+          <group>
+            <group>
+              <field name="estimated_budget" widget="monetary" readonly="state != 'draft'"/>
+              <field name="vendor_id" readonly="state != 'draft'"/>
+            </group>
+          </group>
+          <notebook>
+            <page string="Attachments">
+              <field name="attachment_ids" widget="many2many_binary" readonly="state != 'draft'"/>
+            </page>
+          </notebook>
+          <div class="alert alert-danger" role="alert" invisible="not refusal_reason">
+            <strong>Refused: </strong><field name="refusal_reason" readonly="1" nolabel="1"/>
+          </div>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+
+  <!-- Search view -->
+  <record id="view_service_purchase_request_search" model="ir.ui.view">
+    <field name="name">acme.service.purchase.request.search</field>
+    <field name="model">acme.service.purchase.request</field>
+    <field name="arch" type="xml">
+      <search string="Service Purchase Requests">
+        <field name="name"/>
+        <field name="requester_id"/>
+        <field name="department_id"/>
+        <separator/>
+        <filter string="My Requests" name="my_requests" domain="[('requester_id','=',uid)]"/>
+        <filter string="Draft" name="draft" domain="[('state','=','draft')]"/>
+        <filter string="Submitted" name="submitted" domain="[('state','=','submitted')]"/>
+        <filter string="Approved" name="approved" domain="[('state','=','dgm_approved')]"/>
+        <filter string="Rejected" name="rejected" domain="[('state','=','rejected')]"/>
+        <group>
+          <filter string="Requester" name="by_requester" context="{'group_by': 'requester_id'}"/>
+          <filter string="Department" name="by_department" context="{'group_by': 'department_id'}"/>
+          <filter string="Purpose" name="by_purpose" context="{'group_by': 'purpose'}"/>
+          <filter string="State" name="by_state" context="{'group_by': 'state'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+
+</odoo>

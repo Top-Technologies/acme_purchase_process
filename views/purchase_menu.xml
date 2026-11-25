@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+  <!-- Purchase top-level menu already exists; we add items under it -->
+
+  <!-- Menu for Minor Purchase Requests -->
+  <menuitem id="menu_acme_minor_purchase"
+            name="Minor Purchase Requests"
+            parent="purchase.menu_purchase_root"
+            action="action_acme_minor_purchase_request"
+            sequence="20"/>
+
+  <!-- Menu for Approval Limits Configuration -->
+  <menuitem id="menu_acme_purchase_approval_limit"
+            name="Approval Limits"
+            parent="purchase.menu_purchase_config"
+            action="action_acme_purchase_approval_limit"
+            sequence="50"/>
+
+</odoo>

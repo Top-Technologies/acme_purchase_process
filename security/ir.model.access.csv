@@ -1,0 +1,14 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_purchase_order_tag_user,purchase.order.tag.user,model_purchase_order_tag,purchase.group_purchase_user,1,1,1,1
+access_purchase_order_tag_manager,purchase.order.tag.manager,model_purchase_order_tag,purchase.group_purchase_manager,1,1,1,1
+access_minor_purchase_request_internal,acme.minor.purchase.request.internal,model_acme_minor_purchase_request,base.group_user,1,1,1,0
+access_minor_purchase_request_manager,acme.minor.purchase.request.manager,model_acme_minor_purchase_request,purchase.group_purchase_manager,1,1,1,1
+access_minor_purchase_request_stock,acme.minor.purchase.request.stock,model_acme_minor_purchase_request,stock.group_stock_manager,1,1,1,1
+access_minor_purchase_request_line_internal,acme.minor.purchase.request.line.internal,model_acme_minor_purchase_request_line,base.group_user,1,1,1,0
+access_minor_purchase_request_line_manager,acme.minor.purchase.request.line.manager,model_acme_minor_purchase_request_line,purchase.group_purchase_manager,1,1,1,1
+access_minor_purchase_request_line_stock,acme.minor.purchase.request.line.stock,model_acme_minor_purchase_request_line,stock.group_stock_manager,1,1,1,1
+access_service_purchase_request_internal,acme.service.purchase.request.internal,model_acme_service_purchase_request,base.group_user,1,1,1,0
+access_service_purchase_request_manager,acme.service.purchase.request.manager,model_acme_service_purchase_request,purchase.group_purchase_manager,1,1,1,1
+access_service_purchase_request_stock,acme.service.purchase.request.stock,model_acme_service_purchase_request,stock.group_stock_manager,1,1,1,1
+access_acme_purchase_approval_limit_user,acme.purchase.approval.limit.user,model_acme_purchase_approval_limit,purchase.group_purchase_user,1,0,0,0
+access_acme_purchase_approval_limit_manager,acme.purchase.approval.limit.manager,model_acme_purchase_approval_limit,purchase.group_purchase_manager,1,1,1,1
