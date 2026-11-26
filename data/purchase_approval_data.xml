@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+  <!-- Sequences -->
+  <record id="seq_minor_purchase_request" model="ir.sequence">
+    <field name="name">Minor Purchase Request</field>
+    <field name="code">acme.minor.purchase.request</field>
+    <field name="prefix">MPR/%(year)s/</field>
+    <field name="padding">4</field>
+    <field name="company_id" ref="base.main_company"/>
+  </record>
+
+  <record id="seq_service_purchase_request" model="ir.sequence">
+    <field name="name">Service Purchase Request</field>
+    <field name="code">acme.service.purchase.request</field>
+    <field name="prefix">SPR/%(year)s/</field>
+    <field name="padding">4</field>
+    <field name="company_id" ref="base.main_company"/>
+  </record>
+
+  <!-- Approval Categories -->
+  <record id="approval_category_minor_purchase" model="approval.category">
+    <field name="name">Minor Purchase</field>
+    <field name="company_id" ref="base.main_company"/>
+    <field name="sequence">10</field>
+    <field name="description">Minor purchase requests below 10,000 ETB. Sequential: Immediate Manager → Supply Service → Finance.</field>
+    <field name="approval_minimum">1</field>
+    <field name="approver_sequence" eval="True"/>
+    <field name="has_product">no</field>
+    <field name="has_quantity">no</field>
+  </record>
+
+  <record id="approval_category_service_purchase" model="approval.category">
+    <field name="name">Service Purchase</field>
+    <field name="company_id" ref="base.main_company"/>
+    <field name="sequence">11</field>
+    <field name="description">Service purchase requests. Sequential: Department Manager → Supply Service → DGM.</field>
+    <field name="approval_minimum">1</field>
+    <field name="approver_sequence" eval="True"/>
+    <field name="has_product">no</field>
+    <field name="has_quantity">no</field>
+  </record>
+
+</odoo>
