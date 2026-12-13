@@ -36,20 +36,12 @@
         <header>
           <button name="action_submit" string="Submit for Approval" type="object"
                   class="btn-primary" invisible="state != 'draft'"/>
-          <button name="action_disburse_cash" string="Disburse Cash" type="object"
-                  class="btn-primary" groups="account.group_account_user,account.group_account_manager"
-                  invisible="state != 'finance_approved'"/>
-          <button name="action_submit_receipts" string="Submit Receipts &amp; Settlement" type="object"
-                  class="btn-primary" invisible="state != 'disbursed'"/>
-          <button name="action_reconcile_and_close" string="Reconcile &amp; Close" type="object"
-                  class="btn-success" groups="account.group_account_user,account.group_account_manager"
-                  invisible="state != 'receipts_submitted'"/>
           <button name="action_open_approval" string="View Approval" type="object"
                   invisible="not approval_request_id"/>
           <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                   invisible="state != 'rejected'"/>
           <field name="state" widget="statusbar"
-                 statusbar_visible="draft,submitted,finance_approved,disbursed,receipts_submitted,reconciled"/>
+                 statusbar_visible="draft,submitted,manager_approved"/>
         </header>
         <sheet>
           <div class="oe_title">

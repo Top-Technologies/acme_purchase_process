@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_purchase_requisition_form_inherit_acme" model="ir.ui.view">
+        <field name="name">purchase.requisition.form.inherit.acme</field>
+        <field name="model">purchase.requisition</field>
+        <field name="inherit_id" ref="purchase_requisition.view_purchase_requisition_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_submit_for_approval" string="Submit for Approval" type="object"
+                        class="btn-primary" invisible="approval_state != 'draft' or state != 'draft'"/>
+                <button name="action_manager_approve" string="Approve (Department Manager)" type="object"
+                        class="btn-primary" invisible="approval_state != 'manager_approval'"/>
+                <button name="action_executive_approve" string="Approve (GM / DGM)" type="object"
+                        class="btn-success" invisible="approval_state != 'waiting_executive'"/>
+            </xpath>
+            <xpath expr="//button[@name='action_confirm']" position="attributes">
+                <attribute name="invisible">approval_state != 'approved' or state != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="requester_id" readonly="approval_state != 'draft'"/>
+                <field name="department_id" readonly="approval_state != 'draft'"/>
+                <field name="approval_state" widget="badge"
+                       decoration-info="approval_state == 'manager_approval'"
+                       decoration-warning="approval_state == 'waiting_executive'"
+                       decoration-success="approval_state == 'approved'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

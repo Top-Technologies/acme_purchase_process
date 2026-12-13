@@ -15,3 +15,15 @@ class ResCompany(models.Model):
         string="General Manager",
         help="User who acts as GM approver for high-value Purchase Orders.",
     )
+    acme_dgm_min_amount = fields.Monetary(
+        string="DGM Minimum Approval Amount",
+        currency_field="currency_id",
+        default=1000000.0,
+        help="Minimum order amount that requires DGM approval.",
+    )
+    acme_dgm_max_amount = fields.Monetary(
+        string="DGM Maximum Approval Amount (GM Threshold)",
+        currency_field="currency_id",
+        default=10000000.0,
+        help="Orders above this amount require GM approval; orders between DGM Minimum and this amount require DGM approval.",
+    )

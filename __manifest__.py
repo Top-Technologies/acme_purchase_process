@@ -16,6 +16,7 @@ ACME Procurement Enhancements:
     'depends': [
         'purchase',
         'purchase_stock',
+        'purchase_requisition',
         'approvals',
         'hr',
         'account',
@@ -26,7 +27,9 @@ ACME Procurement Enhancements:
         'security/ir.model.access.csv',
         'data/purchase_approval_data.xml',
         'views/purchase_approval_limit_views.xml',
+        'views/hr_job_views.xml',
         'views/purchase_order_views.xml',
+        'views/purchase_requisition_views.xml',
         'views/purchase_request_views.xml',
         'views/res_config_settings_views.xml',
         'views/purchase_menu.xml',

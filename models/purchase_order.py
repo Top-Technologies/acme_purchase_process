@@ -122,25 +122,65 @@ class PurchaseOrder(models.Model):
                        user=self.env.user.display_name)
             )
 
+    def _notify_approvers(self, users, summary, note):
+        """Schedule approval activity notifications for the given res.users recordset."""
+        self.ensure_one()
+        for user in users:
+            if user:
+                self.activity_schedule(
+                    'mail.mail_activity_data_todo',
+                    user_id=user.id,
+                    summary=summary,
+                    note=note,
+                )
+
+    def _get_executive_approvers(self, role):
+        """Return res.users for GM or DGM based on hr.job checkboxes (is_gm / is_dgm) and company settings."""
+        self.ensure_one()
+        users = self.env['res.users']
+        if role == 'gm':
+            jobs = self.env['hr.job'].search([('is_gm', '=', True)])
+            if self.company_id.acme_gm_user_id:
+                users |= self.company_id.acme_gm_user_id
+        else:
+            jobs = self.env['hr.job'].search([('is_dgm', '=', True)])
+            if self.company_id.acme_dgm_user_id:
+                users |= self.company_id.acme_dgm_user_id
+        if jobs:
+            employees = self.env['hr.employee'].search([
+                ('job_id', 'in', jobs.ids),
+                ('user_id', '!=', False),
+            ])
+            users |= employees.mapped('user_id')
+        return users
+
     def action_confirm_budget(self):
-        """Step 2 -> 3: Finance confirms budget check -> moves to Purchase Officer acceptance."""
+        """Step 2 -> 3: Finance confirms budget check -> routes directly to Department Manager approval."""
         for order in self:
-            if not self.env.user.has_group('account.group_account_user') and not self.env.user.has_group('account.group_account_manager'):
-                raise UserError(_("Only Finance / Accounting users can confirm the budget check."))
+            if not self.env.user.has_group('account.group_account_manager') and not self.env.user.has_group('base.group_system'):
+                raise UserError(_("Only System Administrators or Accounting Administrators can confirm the budget check."))
             order.write({
-                'rfq_approval_state': 'po_accepted',
+                'rfq_approval_state': 'manager_approval',
                 'budget_checked_by_id': self.env.user.id,
                 'budget_checked_date': fields.Date.today(),
             })
+            mgr_user = order.department_id.manager_id.user_id
+            if mgr_user:
+                order._notify_approvers(
+                    mgr_user,
+                    _("Purchase Order %s: Department Manager Approval", order.name),
+                    _("Budget verified by Finance (%s). Please review and approve.", self.env.user.display_name),
+                )
             order.message_post(
-                body=_("Budget verified and cleared by Finance (%(user)s). Ready for Purchase Officer review & acceptance.",
-                       user=self.env.user.display_name)
+                body=_("Budget verified and cleared by Finance (%(user)s). Sent to Department Manager%(mgr)s for approval.",
+                       user=self.env.user.display_name,
+                       mgr=f" ({mgr_user.display_name})" if mgr_user else "")
             )
 
     def action_po_accept(self):
         """Step 3 -> 4: Purchase Officer accepts quote -> forwards for Manager / PM / ODM approval."""
         for order in self:
-            if not self.env.user.has_group('purchase.group_purchase_user'):
+            if not self.env.user.has_group('purchase.group_purchase_user') and not self.env.user.has_group('base.group_system'):
                 raise UserError(_("Only Purchase Officers or Managers can accept the purchase request."))
             order.write({
                 'rfq_approval_state': 'manager_approval',
@@ -161,22 +201,32 @@ class PurchaseOrder(models.Model):
             required_tier = order._get_applicable_approval_tier()
             if required_tier == 'gm':
                 order.write({'rfq_approval_state': 'waiting_gm'})
-                gm_user = order.company_id.acme_gm_user_id
+                gm_users = order._get_executive_approvers('gm')
+                order._notify_approvers(
+                    gm_users,
+                    _("Purchase Order %s: GM Approval Required", order.name),
+                    _("Approved by Manager %s. Routed to General Manager for final approval.", self.env.user.display_name),
+                )
                 order.message_post(
                     body=_(
                         "Approved by Manager / PM / ODM %(user)s. Routed to General Manager%(gm)s for executive confirmation based on limit.",
                         user=self.env.user.display_name,
-                        gm=f" ({gm_user.display_name})" if gm_user else "",
+                        gm=f" ({', '.join(gm_users.mapped('display_name'))})" if gm_users else "",
                     )
                 )
             elif required_tier == 'dgm':
                 order.write({'rfq_approval_state': 'waiting_dgm'})
-                dgm_user = order.company_id.acme_dgm_user_id
+                dgm_users = order._get_executive_approvers('dgm')
+                order._notify_approvers(
+                    dgm_users,
+                    _("Purchase Order %s: DGM Approval Required", order.name),
+                    _("Approved by Manager %s. Routed to Deputy General Manager for final approval.", self.env.user.display_name),
+                )
                 order.message_post(
                     body=_(
                         "Approved by Manager / PM / ODM %(user)s. Routed to Deputy General Manager%(dgm)s for executive confirmation based on limit.",
                         user=self.env.user.display_name,
-                        dgm=f" ({dgm_user.display_name})" if dgm_user else "",
+                        dgm=f" ({', '.join(dgm_users.mapped('display_name'))})" if dgm_users else "",
                     )
                 )
             else:
@@ -225,6 +275,14 @@ class PurchaseOrder(models.Model):
                     matched_tier = lim.approver_role
                     matched_user = lim.approver_user_id
 
+        # Fallback to company-level DGM/GM limits if no matrix rule matched
+        if matched_tier == 'po' and not all_limits:
+            dgm_max = self.company_id.acme_dgm_max_amount
+            if dgm_max > 0 and amount > dgm_max:
+                matched_tier = 'gm'
+            else:
+                matched_tier = 'dgm'
+
         # Fallback to company level settings if specific user not set on limit
         if not matched_user:
             if matched_tier == 'dgm':
@@ -239,7 +297,11 @@ class PurchaseOrder(models.Model):
         return tier
 
     def button_confirm(self):
+        is_admin = self.env.user.has_group('base.group_system')
         for order in self:
+            if is_admin:
+                order.write({'rfq_approval_state': 'approved'})
+                continue
             # If standard RFQ is not yet approved through budget
             if order.rfq_approval_state not in ('budget_approved', 'approved'):
                 if order.rfq_approval_state == 'draft':
@@ -279,31 +341,24 @@ class PurchaseOrder(models.Model):
         return super().button_confirm()
 
     def action_dgm_approve(self):
-        """DGM approves the order."""
+        """DGM approves the order and converts it to a Purchase Order."""
         for order in self:
-            # Check if GM is also needed
-            required_tier = order._get_applicable_approval_tier()
-            if required_tier == 'gm':
-                order.write({
-                    'rfq_approval_state': 'waiting_gm',
-                    'dgm_approved_by_id': self.env.user.id,
-                })
-                order.message_post(body=_("DGM approved. Order now forwarded to General Manager."))
-            else:
-                order.write({
-                    'rfq_approval_state': 'approved',
-                    'dgm_approved_by_id': self.env.user.id,
-                })
-                order.message_post(body=_("Approved by DGM %(user)s. Order confirmed.", user=self.env.user.display_name))
-                super(PurchaseOrder, order).button_confirm()
+            order.write({
+                'rfq_approval_state': 'approved',
+                'dgm_approved_by_id': self.env.user.id,
+            })
+            order.activity_ids.filtered(lambda a: a.activity_type_id == self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)).action_feedback(feedback=_("Approved by DGM"))
+            order.message_post(body=_("Approved by DGM %(user)s. Order confirmed.", user=self.env.user.display_name))
+            super(PurchaseOrder, order).button_confirm()
 
     def action_gm_approve(self):
-        """GM approves the order."""
+        """GM approves the order and converts it to a Purchase Order."""
         for order in self:
             order.write({
                 'rfq_approval_state': 'approved',
                 'gm_approved_by_id': self.env.user.id,
             })
+            order.activity_ids.filtered(lambda a: a.activity_type_id == self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)).action_feedback(feedback=_("Approved by GM"))
             order.message_post(body=_("Approved by General Manager %(user)s. Order confirmed.", user=self.env.user.display_name))
             super(PurchaseOrder, order).button_confirm()
 

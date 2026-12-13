@@ -19,3 +19,15 @@ class ResConfigSettings(models.TransientModel):
         readonly=False,
         help="Approves Tier 3 / high-value Purchase Orders.",
     )
+    acme_dgm_min_amount = fields.Monetary(
+        related="company_id.acme_dgm_min_amount",
+        currency_field="currency_id",
+        string="DGM Minimum Approval Amount",
+        readonly=False,
+    )
+    acme_dgm_max_amount = fields.Monetary(
+        related="company_id.acme_dgm_max_amount",
+        currency_field="currency_id",
+        string="DGM Maximum Approval Amount (GM Threshold)",
+        readonly=False,
+    )

@@ -14,13 +14,9 @@
                         class="btn-primary" invisible="rfq_approval_state != 'draft' or state not in ('draft', 'sent')"/>
                 <!-- Step 2 -> 3: Finance Budget Check -->
                 <button name="action_confirm_budget" string="Confirm Budget" type="object"
-                        class="btn-success" groups="account.group_account_user,account.group_account_manager"
+                        class="btn-success" groups="base.group_system,account.group_account_manager"
                         invisible="rfq_approval_state != 'budget_check'"/>
-                <!-- Step 3 -> 4: Purchase Officer Accept -->
-                <button name="action_po_accept" string="Accept (Purchase Officer)" type="object"
-                        class="btn-primary" groups="purchase.group_purchase_user,purchase.group_purchase_manager"
-                        invisible="rfq_approval_state != 'po_accepted'"/>
-                <!-- Step 4 -> 5/6: Manager / PM / ODM Approve -->
+                <!-- Step 3 -> 4/5: Manager / PM / ODM Approve -->
                 <button name="action_manager_approve" string="Approve (Manager / PM / ODM)" type="object"
                         class="btn-primary" invisible="rfq_approval_state != 'manager_approval'"/>
                 <!-- Step 5/6: Executive Approvals based on Limit -->

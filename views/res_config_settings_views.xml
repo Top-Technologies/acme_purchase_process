@@ -14,6 +14,12 @@
           <setting string="General Manager" help="User who gives GM approval on high-value orders.">
             <field name="acme_gm_user_id"/>
           </setting>
+          <setting string="DGM Minimum Approval Amount" help="Orders from this amount up to the GM Threshold require DGM approval.">
+            <field name="acme_dgm_min_amount"/>
+          </setting>
+          <setting string="DGM Maximum Amount (GM Threshold)" help="Orders above this amount require GM approval.">
+            <field name="acme_dgm_max_amount"/>
+          </setting>
         </block>
       </xpath>
     </field>
